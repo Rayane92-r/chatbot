@@ -1,0 +1,96 @@
+
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{base :: layout(~{::title}, ~{::main})}">
+
+<head>
+    <title>Détails du modèle IA</title>
+</head>
+
+<body>
+
+<main>
+
+    <div class="container mt-4">
+
+        <h1>Détails du modèle IA</h1>
+
+        <div class="card">
+
+            <div class="card-header">
+                <h2 th:text="${modeleIA.nom}">
+                    Nom du modèle
+                </h2>
+            </div>
+
+            <div class="card-body">
+
+                <!-- Logo du fournisseur -->
+                <img th:if="${!#strings.isEmpty(modeleIA.cheminLogo)}"
+                     th:src="@{${modeleIA.cheminLogo}}"
+                     alt="Logo"
+                     width="100"
+                     class="mb-3">
+
+                <dl class="row">
+
+                    <!-- Identifiant -->
+                    <dt class="col-sm-3">Identifiant</dt>
+                    <dd class="col-sm-9"
+                        th:text="${modeleIA.id}">
+                    </dd>
+
+                    <!-- Nom -->
+                    <dt class="col-sm-3">Nom</dt>
+                    <dd class="col-sm-9"
+                        th:text="${modeleIA.nom}">
+                    </dd>
+
+                    <!-- Identifiant technique -->
+                    <dt class="col-sm-3">Identifiant technique</dt>
+                    <dd class="col-sm-9"
+                        th:text="${modeleIA.identifiantTechnique}">
+                    </dd>
+
+                    <!-- Fournisseur -->
+                    <dt class="col-sm-3">Fournisseur</dt>
+                    <dd class="col-sm-9"
+                        th:text="${modeleIA.fournisseurIA?.nom}">
+                    </dd>
+
+                    <!-- URL API -->
+                    <dt class="col-sm-3">URL API</dt>
+                    <dd class="col-sm-9"
+                        th:text="${modeleIA.urlApi}">
+                    </dd>
+
+                    <!-- Description -->
+                    <dt class="col-sm-3">Description</dt>
+                    <dd class="col-sm-9"
+                        th:text="${modeleIA.description}">
+                    </dd>
+
+                </dl>
+
+                <!-- Boutons -->
+                <a class="btn btn-warning"
+                   th:href="@{/admin/modeles-ia/{id}/edit(id=${modeleIA.id})}">
+                    Modifier
+                </a>
+
+                <a class="btn btn-secondary"
+                   th:href="@{/admin/modeles-ia}">
+                    Retour à la liste
+                </a>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</main>
+
+</body>
+</html>

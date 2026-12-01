@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{base :: layout(~{::title}, ~{::main})}">
+
+<head>
+    <title>Gestion des modèles IA</title>
+</head>
+
+<body>
+
+<main>
+
+    <div class="container mt-4">
+
+        <h1>Gestion des modèles IA</h1>
+
+        <a th:href="@{/admin/modeles-ia/create}"
+           class="btn btn-primary mb-3">
+            Ajouter un modèle IA
+        </a>
+
+        <div th:if="${success}"
+             th:text="${success}"
+             class="alert alert-success">
+        </div>
+
+        <div th:if="${erreur}"
+             th:text="${erreur}"
+             class="alert alert-danger">
+        </div>
+
+        <!-- Recherche et filtres -->
+        <div class="row g-3 mb-3">
+
+            <div class="col-md-4">
+
+                <label for="rechercheModele" class="form-label">
+                    Rechercher un modèle
+                </label>
+
+                <input type="text"
+                       id="rechercheModele"
+                       class="form-control"
+                       placeholder="Nom du modèle...">
+
+            </div>
+
+            <div class="col-md-4">
+
+                <label for="filtreFournisseur" class="form-label">
+                    Filtrer par fournisseur
+                </label>
+
+                <select id="filtreFournisseur"
+                        class="form-select">
+
+                    <option value="">Tous les fournisseurs</option>
+
+                </select>
+
+            </div>
+
+            <div class="col-md-4">
+
+                <label for="triModele" class="form-label">
+                    Trier par nom
+                </label>
+
+                <select id="triModele"
+                        class="form-select">
+
+                    <option value="">Ordre actuel</option>
+                    <option value="asc">Nom A à Z</option>
+                    <option value="desc">Nom Z à A</option>
+
+                </select>
+
+            </div>
+
+        </div>
+
+        <!-- Tableau des modèles IA -->
+        <div class="table-responsive">
+
+            <table id="tableModeles"
+                   class="table table-striped table-hover">
+
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Logo</th>
+                    <th>Nom</th>
+                    <th>Fournisseur</th>
+                    <th>Conversations</th>
+                    <th>Description</th>
+                    <th>URL API</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+
+                <tbody>
+
+                <tr th:each="modeleIA : ${modelesIA}"
+                    th:attr="data-nom=${modeleIA.nom},
+                    data-fournisseur=${modeleIA.fournisseurIA != null ? modeleIA.fournisseurIA.nom : 'Aucun fournisseur'}">
+
+                    <td th:text="${modeleIA.id}"></td>
+
+                    <!-- Logo -->
+                    <td>
+
+                        <img th:if="${!#strings.isEmpty(modeleIA.cheminLogo)}"
+                             th:src="${modeleIA.cheminLogo}"
+                             th:alt="${'Logo ' + modeleIA.nom}"
+                             width="32"
+                             height="32"
+                             style="object-fit: contain;">
+
+                    </td>
+
+                    <!-- Nom -->
+                    <td th:text="${modeleIA.nom}"></td>
+
+                    <!-- Fournisseur -->
+                    <td th:text="${modeleIA.fournisseurIA != null ? modeleIA.fournisseurIA.nom : 'Aucun fournisseur'}">
+                    </td>
+
+                    <!-- Nombre de conversations -->
+                    <td>
+                        <span class="badge bg-primary"
+                              th:text="${nombreConversationsParModele[modeleIA.id]}">
+                            0
+                        </span>
+                    </td>
+
+                    <!-- Description -->
+                    <td th:text="${modeleIA.description}"></td>
+
+                    <!-- URL API -->
+                    <td th:text="${modeleIA.urlApi}"></td>
+
+                    <!-- Actions -->
+                    <td>
+
+                        <a class="btn btn-info btn-sm"
+                           th:href="@{/admin/modeles-ia/{id}(id=${modeleIA.id})}">
+                            Consulter
+                        </a>
+
+                        <a class="btn btn-warning btn-sm"
+                           th:href="@{/admin/modeles-ia/{id}/edit(id=${modeleIA.id})}">
+                            Modifier
+                        </a>
+
+                        <form method="post"
+                              class="d-inline"
+                              th:action="@{/admin/modeles-ia/{id}(id=${modeleIA.id})}"
+                              onsubmit="return confirm('Supprimer ce modèle IA ?')">
+
+                            <input type="hidden"
+                                   name="_method"
+                                   value="DELETE">
+
+                            <button type="submit"
+                                    class="btn btn-danger btn-sm">
+                                Supprimer
+                            </button>
+
+                        </form>
+
+                    </td>
+
+                </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <p id="aucunResultat"
+           class="text-muted"
+           hidden>
+            Aucun modèle ne correspond à votre recherche.
+        </p>
+
+        <p th:if="${#lists.isEmpty(modelesIA)}">
+            Aucun modèle IA.
+        </p>
+
+    </div>
+
+    <!-- Recherche, filtrage et tri -->
+    <script>
+
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const recherche = document.getElementById("rechercheModele");
+            const filtre = document.getElementById("filtreFournisseur");
+            const tri = document.getElementById("triModele");
+            const tableau = document.getElementById("tableModeles");
+            const aucunResultat = document.getElementById("aucunResultat");
+
+            const tbody = tableau.querySelector("tbody");
+            const lignes = Array.from(tbody.querySelectorAll("tr"));
+
+            const ordreInitial = [...lignes];
+
+            // Ajouter les fournisseurs disponibles
+            const fournisseurs = [
+                ...new Set(
+                    lignes
+                        .map(ligne => ligne.dataset.fournisseur)
+                        .filter(Boolean)
+                )
+            ];
+
+            fournisseurs.sort((a, b) =>
+                a.localeCompare(b, "fr", { sensitivity: "base" })
+            );
+
+            fournisseurs.forEach(fournisseur => {
+
+                const option = document.createElement("option");
+
+                option.value = fournisseur;
+                option.textContent = fournisseur;
+
+                filtre.appendChild(option);
+            });
+
+            // Tri alphabétique
+            function trierModeles() {
+
+                const ordre = tri.value;
+
+                let lignesTriees;
+
+                if (!ordre) {
+
+                    lignesTriees = ordreInitial;
+
+                } else {
+
+                    lignesTriees = [...lignes].sort((a, b) => {
+
+                        const nomA = a.dataset.nom;
+                        const nomB = b.dataset.nom;
+
+                        const comparaison = nomA.localeCompare(
+                            nomB,
+                            "fr",
+                            { sensitivity: "base", numeric: true }
+                        );
+
+                        return ordre === "asc"
+                            ? comparaison
+                            : -comparaison;
+                    });
+                }
+
+                lignesTriees.forEach(ligne => tbody.appendChild(ligne));
+
+                filtrerModeles();
+            }
+
+            // Recherche et filtrage
+            function filtrerModeles() {
+
+                const texte = recherche.value.toLocaleLowerCase("fr");
+                const fournisseurSelectionne = filtre.value;
+
+                let nombreVisible = 0;
+
+                lignes.forEach(ligne => {
+
+                    const nom = ligne.dataset.nom.toLocaleLowerCase("fr");
+                    const fournisseur = ligne.dataset.fournisseur;
+
+                    const correspondNom = nom.includes(texte);
+
+                    const correspondFournisseur =
+                        !fournisseurSelectionne ||
+                        fournisseur === fournisseurSelectionne;
+
+                    const visible = correspondNom && correspondFournisseur;
+
+                    ligne.hidden = !visible;
+
+                    if (visible) {
+                        nombreVisible++;
+                    }
+                });
+
+                aucunResultat.hidden = nombreVisible !== 0;
+            }
+
+            recherche.addEventListener("input", filtrerModeles);
+
+            filtre.addEventListener("change", filtrerModeles);
+
+            tri.addEventListener("change", trierModeles);
+
+        });
+
+    </script>
+
+</main>
+
+</body>
+</html>

@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.server.ResponseStatusException
+import org.springframework.web.servlet.mvc.support.RedirectAttributes
 import java.time.LocalDateTime
 
 // Objet contenant le message et son contenu HTML nettoyé
@@ -89,18 +90,21 @@ class ChatController(
         authentication: Authentication
     ): String {
 
-        // Récupérer l'utilisateur de la session
         val utilisateur = getUtilisateurConnecte(authentication)
 
-        // Ajouter l'utilisateur à la vue
         model.addAttribute("utilisateur", utilisateur)
-
         model.addAttribute("conversation", null)
-        model.addAttribute("modeles", modeleIADAO.findAll())
+
+        // Afficher uniquement les modèles actifs
+        model.addAttribute(
+            "modeles",
+            modeleIADAO.findAllByActifTrue()
+        )
+
         model.addAttribute("messages", emptyList<Message>())
         model.addAttribute("messagesAffiches", emptyList<MessageAffiche>())
 
-        // Récupérer uniquement les conversations de cet utilisateur
+        // Conversations de l'utilisateur connecté
         model.addAttribute(
             "conversations",
             conversationDAO.findAllByUtilisateurOrderByDateModificationDesc(
@@ -119,7 +123,6 @@ class ChatController(
         authentication: Authentication
     ): String {
 
-        // Récupérer l'utilisateur authentifié
         val utilisateur = getUtilisateurConnecte(authentication)
 
         // Récupération du modèle sélectionné
@@ -130,6 +133,21 @@ class ChatController(
                     "Modèle IA introuvable"
                 )
             }
+
+        // Empêcher la sélection d'un modèle désactivé
+        if (!modele.actif) {
+            throw ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Ce modèle IA est actuellement désactivé."
+            )
+        }
+
+        if (prompt.isBlank()) {
+            throw ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Le message ne peut pas être vide."
+            )
+        }
 
         // Création de la conversation
         val maintenant = LocalDateTime.now()
@@ -156,6 +174,7 @@ class ChatController(
         messageDAO.save(messageUtilisateur)
 
         try {
+
             // Sélection automatique du service IA
             val iaService = iaServiceFactory.getService(modele)
 
@@ -173,6 +192,7 @@ class ChatController(
             messageDAO.save(messageAssistant)
 
         } catch (e: Exception) {
+
             println(
                 "Erreur lors de l'appel au modèle ${modele.nom} : ${e.message}"
             )
@@ -193,19 +213,12 @@ class ChatController(
         authentication: Authentication
     ): String {
 
-        // Récupérer l'utilisateur authentifié
         val utilisateur = getUtilisateurConnecte(authentication)
 
-        // Ajouter l'utilisateur à la vue
         model.addAttribute("utilisateur", utilisateur)
 
         // Vérifier que la conversation appartient à l'utilisateur
-        val conversation = conversationDAO
-            .findByIdAndUtilisateur(id, utilisateur)
-            ?: throw ResponseStatusException(
-                HttpStatus.NOT_FOUND,
-                "Conversation introuvable"
-            )
+        val conversation = recupererConversation(id, utilisateur)
 
         // Récupération des messages
         val messages = conversation.messages
@@ -220,8 +233,11 @@ class ChatController(
             preparerMessages(messages)
         )
 
-        // Modèles disponibles
-        model.addAttribute("modeles", modeleIADAO.findAll())
+        // Afficher uniquement les modèles actifs pour les nouvelles conversations
+        model.addAttribute(
+            "modeles",
+            modeleIADAO.findAllByActifTrue()
+        )
 
         // Historique de l'utilisateur connecté
         model.addAttribute(
@@ -239,19 +255,38 @@ class ChatController(
     fun envoyerMessage(
         @PathVariable id: Long,
         @RequestParam prompt: String,
-        authentication: Authentication
+        authentication: Authentication,
+        redirectAttributes: RedirectAttributes
     ): String {
 
-        // Récupérer l'utilisateur authentifié
         val utilisateur = getUtilisateurConnecte(authentication)
 
         // Vérifier que la conversation appartient à l'utilisateur
-        val conversation = conversationDAO
-            .findByIdAndUtilisateur(id, utilisateur)
-            ?: throw ResponseStatusException(
-                HttpStatus.NOT_FOUND,
-                "Conversation introuvable"
+        val conversation = recupererConversation(id, utilisateur)
+
+        // Récupération du modèle associé à la conversation
+        val modele = conversation.modeleIA
+
+        // Bloquer l'envoi si le modèle a été désactivé
+        if (!modele.actif) {
+
+            redirectAttributes.addFlashAttribute(
+                "erreur",
+                "Ce modèle IA est désactivé. Vous pouvez consulter cette ancienne conversation, mais vous ne pouvez plus lui envoyer de messages."
             )
+
+            return "redirect:/conversations/$id"
+        }
+
+        if (prompt.isBlank()) {
+
+            redirectAttributes.addFlashAttribute(
+                "erreur",
+                "Le message ne peut pas être vide."
+            )
+
+            return "redirect:/conversations/$id"
+        }
 
         // Enregistrement du message utilisateur
         val messageUtilisateur = Message(
@@ -264,10 +299,8 @@ class ChatController(
         messageDAO.save(messageUtilisateur)
 
         try {
-            // Récupération du modèle associé à la conversation
-            val modele = conversation.modeleIA
 
-            // Sélection automatique du service
+            // Sélection automatique du service IA
             val iaService = iaServiceFactory.getService(modele)
 
             // Appel du fournisseur
@@ -284,8 +317,9 @@ class ChatController(
             messageDAO.save(messageAssistant)
 
         } catch (e: Exception) {
+
             println(
-                "Erreur lors de l'appel à ${conversation.modeleIA.nom} : ${e.message}"
+                "Erreur lors de l'appel à ${modele.nom} : ${e.message}"
             )
         }
 

@@ -1,0 +1,145 @@
+
+<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{base :: layout(~{::title}, ~{::main})}">
+
+<head>
+    <title>Ajouter un modèle IA</title>
+</head>
+
+<body>
+
+<main>
+
+    <div class="container mt-4">
+
+        <h1>Ajouter un modèle IA</h1>
+
+        <!-- Formulaire de création -->
+        <form method="post"
+              th:action="@{/admin/modeles-ia}">
+
+            <!-- Nom du modèle -->
+            <div class="mb-3">
+
+                <label for="nom" class="form-label">
+                    Nom du modèle
+                </label>
+
+                <input type="text"
+                       id="nom"
+                       name="nom"
+                       class="form-control"
+                       placeholder="Exemple : Gemini 2.5 Flash"
+                       required>
+
+            </div>
+
+            <!-- Identifiant technique -->
+            <div class="mb-3">
+
+                <label for="identifiantTechnique" class="form-label">
+                    Identifiant technique
+                </label>
+
+                <input type="text"
+                       id="identifiantTechnique"
+                       name="identifiantTechnique"
+                       class="form-control"
+                       placeholder="Exemple : gemini-2.5-flash"
+                       required>
+
+            </div>
+
+            <!-- Fournisseur IA -->
+            <div class="mb-3">
+
+                <label for="fournisseurIAId" class="form-label">
+                    Fournisseur IA
+                </label>
+
+                <select id="fournisseurIAId"
+                        name="fournisseurIAId"
+                        class="form-select"
+                        required>
+
+                    <option value="">
+                        Sélectionnez un fournisseur
+                    </option>
+
+                    <option th:each="fournisseur : ${fournisseursIA}"
+                            th:value="${fournisseur.id}"
+                            th:text="${fournisseur.nom}">
+                    </option>
+
+                </select>
+
+            </div>
+
+            <!-- URL API -->
+            <div class="mb-3">
+
+                <label for="urlApi" class="form-label">
+                    URL de l'API
+                </label>
+
+                <input type="url"
+                       id="urlApi"
+                       name="urlApi"
+                       class="form-control"
+                       placeholder="https://api.exemple.com"
+                       required>
+
+            </div>
+
+            <!-- Description -->
+            <div class="mb-3">
+
+                <label for="description" class="form-label">
+                    Description
+                </label>
+
+                <textarea id="description"
+                          name="description"
+                          rows="4"
+                          class="form-control"
+                          placeholder="Description du modèle IA">
+                </textarea>
+
+            </div>
+
+            <!-- Chemin du logo -->
+            <div class="mb-3">
+
+                <label for="cheminLogo" class="form-label">
+                    Chemin du logo
+                </label>
+
+                <input type="text"
+                       id="cheminLogo"
+                       name="cheminLogo"
+                       class="form-control"
+                       placeholder="/images/gemini.png">
+
+            </div>
+
+            <!-- Boutons -->
+            <button type="submit"
+                    class="btn btn-success">
+                Créer
+            </button>
+
+            <a th:href="@{/admin/modeles-ia}"
+               class="btn btn-secondary">
+                Annuler
+            </a>
+
+        </form>
+
+    </div>
+
+</main>
+
+</body>
+</html>

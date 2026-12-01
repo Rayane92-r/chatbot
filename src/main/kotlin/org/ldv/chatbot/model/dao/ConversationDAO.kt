@@ -1,22 +1,28 @@
-
 package org.ldv.chatbot.model.dao
 
 import org.ldv.chatbot.model.entity.Conversation
+import org.ldv.chatbot.model.entity.ModeleIA
 import org.ldv.chatbot.model.entity.Utilisateur
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.stereotype.Repository
 
+@Repository
 interface ConversationDAO : JpaRepository<Conversation, Long> {
 
-    // Récupérer les conversations d'un utilisateur
-    // De la plus récente à la plus ancienne
+    // Historique des conversations d'un utilisateur
     fun findAllByUtilisateurOrderByDateModificationDesc(
         utilisateur: Utilisateur
     ): List<Conversation>
 
-    // Rechercher une conversation par son identifiant
-    // et son propriétaire
+    // Vérifier qu'une conversation appartient à un utilisateur
     fun findByIdAndUtilisateur(
         id: Long,
         utilisateur: Utilisateur
     ): Conversation?
+
+    // Vérifier si un modèle est utilisé
+    fun existsByModeleIA(modeleIA: ModeleIA): Boolean
+
+    // Compter les conversations associées à un modèle
+    fun countByModeleIA(modeleIA: ModeleIA): Long
 }

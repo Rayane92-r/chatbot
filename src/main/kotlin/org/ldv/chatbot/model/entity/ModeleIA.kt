@@ -2,6 +2,7 @@
 package org.ldv.chatbot.model.entity
 
 import jakarta.persistence.*
+import org.hibernate.annotations.ColumnDefault
 
 @Entity
 class ModeleIA(
@@ -25,7 +26,10 @@ class ModeleIA(
 
     var cheminLogo: String,
 
-    // Association ManyToOne avec FournisseurIA
+    @Column(nullable = false)
+    @ColumnDefault("1")
+    var actif: Boolean = true,
+
     @ManyToOne
     @JoinColumn(name = "fournisseur_ia_id")
     var fournisseurIA: FournisseurIA? = null

@@ -1,9 +1,22 @@
 
 <aside xmlns:th="http://www.thymeleaf.org"
+       xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
        th:fragment="sidebar"
        class="sidebar p-3 d-flex flex-column">
 
     <h4 class="text-white mb-4">Chatbot IA</h4>
+
+    <!-- Menu administrateur -->
+    <div sec:authorize="hasRole('ADMIN')" class="mb-4">
+
+        <h6 class="text-secondary">Administration</h6>
+
+        <a th:href="@{/admin/modeles-ia}"
+           class="btn btn-outline-light w-100">
+            Gestion des modèles IA
+        </a>
+
+    </div>
 
     <!-- Informations de l'utilisateur connecté -->
     <div class="user-info mb-4">
